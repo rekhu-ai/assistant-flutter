@@ -2,6 +2,10 @@
 
 All notable changes to `rekhu_assistant`. Versions follow [semantic versioning](https://semver.org).
 
+## 0.2.1 · 10 December 2026
+
+- PROTOCOL.md is word for word the one of the server packages again. Nothing changes in the package itself.
+
 ## 0.2.0 · 11 November 2026
 
 - **Conversation history.** A signed-in user sees their earlier conversations in a list next to the chat: open one and go on in it, search, rename and delete. On a phone the list covers the chat and closes after a pick. It works right to left in Arabic. The public chat for visitors has no list.

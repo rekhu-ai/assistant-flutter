@@ -2,6 +2,10 @@
 
 All notable changes to `rekhu_assistant`. Versions follow [semantic versioning](https://semver.org).
 
+## 0.2.4 · 14 December 2026
+
+- **A card's sentence reads as plain words.** The marks of bold, code and links no longer show on a card; a link keeps its text. On a confirm card the sentence is set in the size of the chat's text.
+
 ## 0.2.3 · 14 December 2026
 
 - PROTOCOL.md follows the server packages: a confirm card carries the assistant's own sentence in `message` (assistant-laravel 0.17, assistant-node 0.11). The chat already shows a card's message above its buttons, so nothing changes in the package itself.

@@ -238,4 +238,9 @@ void main() {
       expect(chat.current, 'c9');
     });
   });
+
+  test('a card sentence is shown as plain words', () {
+    expect(plainWords('I will send a report for **Sara Ali**, see [the details](https://x.example) in `class A`.'), 'I will send a report for Sara Ali, see the details in class A.');
+    expect(plainWords('5 * 3 and a_b stay'), '5 * 3 and a_b stay');
+  });
 }

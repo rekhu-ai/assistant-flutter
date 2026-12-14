@@ -156,7 +156,7 @@ class _RekhuChatState extends State<RekhuChat> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (c.title != null) Text(c.title!, style: theme.textTheme.titleSmall),
-            if (c.message != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(c.message!, style: theme.textTheme.bodySmall)),
+            if (c.message != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(plainWords(c.message!), style: c.kind == RekhuCardKind.confirm ? theme.textTheme.bodyMedium : theme.textTheme.bodySmall)),
             if (c.kind == RekhuCardKind.confirm && c.input.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
@@ -456,3 +456,9 @@ class _RekhuConversationsState extends State<_RekhuConversations> {
     );
   }
 }
+
+/// A card's sentence as plain words: the marks of bold, code and links are taken out, a link keeps its text.
+String plainWords(String text) => text
+    .replaceAllMapped(RegExp(r'\[([^\]]+)\]\([^)]*\)'), (m) => m[1]!)
+    .replaceAll(RegExp(r'(\*\*|__|`)'), '')
+    .replaceAllMapped(RegExp(r'(^|\s)[*_]([^*_\n]+)[*_](?=\s|[.,;:!?]|$)'), (m) => '${m[1]}${m[2]}');

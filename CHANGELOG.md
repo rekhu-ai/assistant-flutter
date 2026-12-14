@@ -2,6 +2,10 @@
 
 All notable changes to `rekhu_assistant`. Versions follow [semantic versioning](https://semver.org).
 
+## 0.2.3 · 14 December 2026
+
+- PROTOCOL.md follows the server packages: a confirm card carries the assistant's own sentence in `message` (assistant-laravel 0.17, assistant-node 0.11). The chat already shows a card's message above its buttons, so nothing changes in the package itself.
+
 ## 0.2.2 · 14 December 2026
 
 - PROTOCOL.md follows the server packages: the rows of a confirm card are written for the user, a label and a text each (assistant-laravel 0.16, assistant-node 0.10). Nothing changes in the package itself.

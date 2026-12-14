@@ -2,6 +2,10 @@
 
 All notable changes to `rekhu_assistant`. Versions follow [semantic versioning](https://semver.org).
 
+## 0.2.2 · 14 December 2026
+
+- PROTOCOL.md follows the server packages: the rows of a confirm card are written for the user, a label and a text each (assistant-laravel 0.16, assistant-node 0.10). Nothing changes in the package itself.
+
 ## 0.2.1 · 10 December 2026
 
 - PROTOCOL.md is word for word the one of the server packages again. Nothing changes in the package itself.

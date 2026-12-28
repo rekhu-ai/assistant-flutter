@@ -127,10 +127,13 @@ class RekhuAssistantClient {
     return RekhuException(said.isNotEmpty ? said : _texts.unavailable, status: s);
   }
 
-  /// What the user saw of the conversation, and for a fresh chat the greeting and quick questions.
-  Future<RekhuHistory> history() async {
+  /// The latest messages the user saw of the conversation, and for a fresh chat the greeting and quick questions. With
+  /// [before] (the `earlier` of a part you have) it gives the messages just before that part.
+  Future<RekhuHistory> history({int? before}) async {
     await _restore();
-    final uri = _conversation == null ? endpoint : endpoint.replace(queryParameters: {...endpoint.queryParameters, 'conversation': _conversation!});
+    final uri = _conversation == null
+        ? endpoint
+        : endpoint.replace(queryParameters: {...endpoint.queryParameters, 'conversation': _conversation!, if (before != null) 'before': '$before'});
     final response = await _http.get(uri, headers: await _headers('application/json'));
     if (response.statusCode != 200) throw await _failure(response, response.body);
     try {

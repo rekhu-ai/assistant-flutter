@@ -73,13 +73,24 @@ class _RekhuChatState extends State<RekhuChat> {
   final _input = TextEditingController();
   final _scroll = ScrollController();
 
+  /// The place in the log where the conversation was when it opened: what is read later goes above it.
+  final _opened = GlobalKey();
+
+  /// How many messages were above that place at the last change, to tell a part put above from a new message below.
+  int _above = 0;
+
   @override
   void initState() {
     super.initState();
     _own = widget.controller == null;
     chat = widget.controller ?? RekhuChatController(client: widget.client!, greeting: widget.greeting, quick: widget.quick, texts: widget.texts, onAction: widget.onAction);
     chat.addListener(_changed);
+    _scroll.addListener(_nearTop);
     if (!chat.loaded) chat.load();
+    // a conversation the controller already holds opens at its latest message
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent);
+    });
   }
 
   @override
@@ -93,11 +104,23 @@ class _RekhuChatState extends State<RekhuChat> {
 
   void _changed() {
     if (!mounted) return;
+    // a part put above the messages, or its fetching, leaves the reader where they are
+    final earlier = chat.loadingEarlier || chat.above != _above;
+    _above = chat.above;
     setState(() {});
-    // the newest message stays in view while the answer streams
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      if (!_scroll.hasClients) return;
+      // the newest message stays in view while the answer streams
+      if (!earlier) _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      _nearTop();
     });
+  }
+
+  /// Near the top of what is shown, the part of the conversation before it is read.
+  void _nearTop() {
+    if (!_scroll.hasClients || chat.earlier == 0 || chat.loadingEarlier || chat.sending) return;
+    final at = _scroll.position;
+    if (at.pixels - at.minScrollExtent < 200) chat.loadEarlier();
   }
 
   void _send() {
@@ -105,6 +128,28 @@ class _RekhuChatState extends State<RekhuChat> {
     if (text.trim().isEmpty || chat.sending) return;
     _input.clear();
     chat.send(text);
+  }
+
+  /// The log: the first [above] rows were read after the conversation opened and grow upward from where it opened, the
+  /// rest grow downward from there, so a part put above moves nothing the reader sees.
+  Widget _log(List<Widget> rows, int above) {
+    // every row keeps the same space above it wherever it stands, so nothing shifts when rows come above
+    Widget row(int i) => Padding(padding: const EdgeInsets.only(top: 10), child: rows[i]);
+    return CustomScrollView(
+      controller: _scroll,
+      center: _opened,
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(14, 4, 14, 0),
+          sliver: SliverList(delegate: SliverChildBuilderDelegate((_, i) => row(above - 1 - i), childCount: above)),
+        ),
+        SliverPadding(
+          key: _opened,
+          padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
+          sliver: SliverList(delegate: SliverChildBuilderDelegate((_, i) => row(above + i), childCount: rows.length - above)),
+        ),
+      ],
+    );
   }
 
   @override
@@ -189,7 +234,8 @@ class _RekhuChatState extends State<RekhuChat> {
     }
 
     final rows = <Widget>[
-      if (chat.greeting != null)
+      // the greeting stands at the beginning of the conversation, so not above a part that has more before it
+      if (chat.greeting != null && chat.earlier == 0)
         bubble(RekhuMarkdown(chat.greeting!, linkColor: accent, onLink: widget.onOpenPage), mine: false),
       for (final item in chat.items)
         switch (item) {
@@ -231,7 +277,7 @@ class _RekhuChatState extends State<RekhuChat> {
           Expanded(
             child: !chat.loaded
                 ? const Center(child: CircularProgressIndicator())
-                : ListView.separated(controller: _scroll, padding: const EdgeInsets.all(14), itemCount: rows.length, separatorBuilder: (_, __) => const SizedBox(height: 10), itemBuilder: (_, i) => rows[i]),
+                : _log(rows, chat.above + (chat.above > 0 && chat.greeting != null && chat.earlier == 0 ? 1 : 0)),
           ),
           SafeArea(
             top: false,

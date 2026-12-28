@@ -111,7 +111,7 @@ class RekhuMessage {
 
 /// What the server answers about a conversation (PROTOCOL.md, "GET").
 class RekhuHistory {
-  const RekhuHistory({this.conversation, this.messages = const [], this.greeting, this.quick = const [], this.history = false});
+  const RekhuHistory({this.conversation, this.messages = const [], this.earlier = 0, this.greeting, this.quick = const [], this.history = false});
 
   factory RekhuHistory.fromJson(Map<String, dynamic> json) => RekhuHistory(
         conversation: json['conversation'] as String?,
@@ -119,6 +119,7 @@ class RekhuHistory {
           for (final m in (json['messages'] as List? ?? const []))
             if (m is Map) RekhuMessage(fromUser: m['role'] == 'user', text: '${m['text'] ?? ''}'),
         ],
+        earlier: json['earlier'] is int ? json['earlier'] as int : 0,
         greeting: json['greeting'] as String?,
         quick: [for (final q in (json['quick'] as List? ?? const [])) '$q'],
         history: json['history'] == true,
@@ -126,6 +127,10 @@ class RekhuHistory {
 
   final String? conversation;
   final List<RekhuMessage> messages;
+
+  /// How many messages of the conversation come before [messages]; 0 at its beginning. Ask for the part before them
+  /// with `history(before: earlier)`.
+  final int earlier;
 
   /// The server's first message for a fresh chat, in markdown, in the user's language.
   final String? greeting;

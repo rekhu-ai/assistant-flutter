@@ -153,7 +153,9 @@ A `debug` event does not start a new answer bubble and does not end a `step`. Th
 }
 ```
 
-Only what the user saw: their messages and the answers (markdown), at most the last 30, without the tool traffic and without cards. Each message has an `id`, the same for the life of the conversation, also after its oldest turns are dropped; an answer that came in several bubbles is one message.
+Only what the user saw: their messages and the answers (markdown), without the tool traffic and without cards. Each message has an `id`, the same for the life of the conversation; an answer that came in several bubbles is one message.
+
+A conversation is kept from its first message and comes in parts of at most 30 messages, the latest part first. When messages come before the ones in the answer, it carries `"earlier"`: how many. `GET <endpoint>?conversation=8f3a…&before=<earlier>` gives the part just before, with its own `earlier`, until a part has none: that is the beginning. A chat that scrolls back asks for the part before when the user nears the top.
 
 `report` is there when the user may report answers (see below): the reasons to offer, in the user's language, and the longest comment. A client builds its form from it and never hard-codes the reasons.
 
@@ -271,5 +273,7 @@ A client that draws charts escapes every text in them. A block that is not valid
 ## Changes
 
 A server package and the widget agree on the version with `X-Rekhu-Protocol` and the `start` event's `protocol`. New optional fields and new card kinds can come within version 1; a client ignores what it does not know. Anything that breaks an existing client is version 2.
+
+Within version 1, the GET's `earlier` and `before` come with assistant-laravel 0.18, assistant-node 0.12, widget 0.10 and rekhu_assistant 0.3 or newer; an older server sends the last 30 messages and no `earlier`.
 
 Within version 1, the conversations list's `questions`, `before`, `next` and `q`, renaming and deleting by id, and the GET's `history` come with assistant-laravel 0.14, assistant-node 0.8, widget 0.8 and rekhu_assistant 0.2 or newer.

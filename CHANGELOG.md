@@ -2,6 +2,12 @@
 
 All notable changes to `rekhu_assistant`. Versions follow [semantic versioning](https://semver.org).
 
+## 0.3.0 · 28 December 2026
+
+- **Scroll up to read a conversation from its first message.** The chat opens at the latest messages; near the top it reads the part before them and puts it above, the reader's place kept, until the beginning. It needs assistant-laravel 0.18 or assistant-node 0.12; with an older server the chat shows the last 30 messages as before.
+- **`history(before:)`** on the client gives the part of the conversation before a place; `RekhuHistory.earlier` says how many messages come before the ones returned. `RekhuChatController` has `earlier`, `loadEarlier()` and `loadingEarlier` for a chat screen of your own.
+- A conversation the controller already holds when the chat is shown opens at its latest message.
+
 ## 0.2.4 · 14 December 2026
 
 - **A card's sentence reads as plain words.** The marks of bold, code and links no longer show on a card; a link keeps its text. On a confirm card the sentence is set in the size of the chat's text.

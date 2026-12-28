@@ -134,6 +134,8 @@ The store also keeps a visitor's anonymous id. "New" in the chat (`controller.ne
 
 A signed-in user can see their earlier conversations, open one and go on in it, rename it and delete it. `RekhuChat` shows this by itself; there is nothing to turn on in the app.
 
+A conversation opens at its latest messages; scrolling up shows the ones before them, part by part, to the first message (with assistant-laravel 0.18 or assistant-node 0.12 on your back end).
+
 1. **Keep conversations on your back end.** The server package keeps a signed-in user's conversations and tells the app so (`"history": true` in its answer). Check its README for where they are kept and for how long. The public chat for visitors has no history, so the list does not show there.
 2. **Open the chat.** A button with three lines (☰) appears in the chat's bar. It shows or hides the list.
 3. **Use the list.**

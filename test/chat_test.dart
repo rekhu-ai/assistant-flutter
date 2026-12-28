@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -236,6 +237,91 @@ void main() {
       expect(lists, 2);
       expect(chat.conversations.single.id, 'c9');
       expect(chat.current, 'c9');
+    });
+  });
+
+  group('a long conversation', () {
+    /// A back end with a conversation of 100 messages, served in parts of 30 as the server packages do.
+    MockClient long(List<String?> asked, {Future<void>? wait}) {
+      final lines = [for (var i = 1; i <= 50; i++) ...[{'role': 'user', 'text': 'Question $i'}, {'role': 'bot', 'text': 'Answer $i'}]];
+      return MockClient((r) async {
+        if (r.url.queryParameters['conversation'] == null) return http.Response('{"messages":[],"greeting":"Hi!"}', 200);
+        final before = r.url.queryParameters['before'];
+        asked.add(before);
+        if (before != null && wait != null) await wait;
+        final to = before == null ? lines.length : int.parse(before);
+        final from = to > 30 ? to - 30 : 0;
+        return http.Response(jsonEncode({'conversation': 'c1', 'messages': lines.sublist(from, to), if (from > 0) 'earlier': from, 'greeting': 'Hi!'}), 200);
+      });
+    }
+
+    test('the parts before the latest are read one by one, down to the first message', () async {
+      final asked = <String?>[];
+      final chat = RekhuChatController(client: RekhuAssistantClient(endpoint: Uri.parse('https://api.example.com/chat'), httpClient: long(asked)));
+      await chat.open('c1');
+      expect([chat.items.length, chat.earlier, chat.above], [30, 70, 0]);
+
+      await chat.loadEarlier();
+      expect([chat.items.length, chat.earlier, chat.above], [60, 40, 30]);
+      expect((chat.items.first as RekhuUserItem).text, 'Question 21');
+
+      await chat.loadEarlier();
+      await chat.loadEarlier();
+      expect([chat.items.length, chat.earlier, chat.above], [100, 0, 70]);
+      expect((chat.items.first as RekhuUserItem).text, 'Question 1');
+      expect((chat.items.last as RekhuBotItem).text, 'Answer 50');
+
+      // at the beginning nothing more is asked for
+      await chat.loadEarlier();
+      expect(asked, [null, '70', '40', '10']);
+
+      // another conversation starts without what was read above
+      await chat.newChat();
+      expect([chat.items.length, chat.earlier, chat.above], [0, 0, 0]);
+    });
+
+    testWidgets('scrolling up shows the earlier messages and leaves the reader where they were', (tester) async {
+      final asked = <String?>[];
+      // the first earlier part waits at this gate, so the test sees the log before and after it arrives
+      final gate = Completer<void>();
+      final chat = RekhuChatController(client: RekhuAssistantClient(endpoint: Uri.parse('https://api.example.com/chat'), httpClient: long(asked, wait: gate.future)));
+      await chat.open('c1');
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: RekhuChat(controller: chat))));
+      await tester.pumpAndSettle();
+
+      // it opens at the latest message, without the greeting: the conversation has more before what is shown
+      expect(find.text('Answer 50'), findsOneWidget);
+      expect(find.text('Hi!'), findsNothing);
+      expect(asked, [null]);
+
+      // up to the first message shown: the part before it is asked for
+      for (var i = 0; i < 20 && find.text('Question 36').evaluate().isEmpty; i++) {
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, 300));
+        await tester.pumpAndSettle();
+      }
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 300));
+      await tester.pumpAndSettle();
+      expect(asked, [null, '70']);
+      expect(chat.above, 0);
+      final place = tester.getTopLeft(find.text('Question 36'));
+
+      // it arrives above, and that message has not moved
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(chat.above, 30);
+      expect(tester.getTopLeft(find.text('Question 36')), place);
+
+      // and on to the beginning, where the greeting stands above the first question
+      for (var i = 0; i < 60 && find.text('Question 1').evaluate().isEmpty; i++) {
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, 300));
+        await tester.pumpAndSettle();
+      }
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 300));
+      await tester.pumpAndSettle();
+      expect(asked, [null, '70', '40', '10']);
+      expect(find.text('Question 1'), findsOneWidget);
+      expect(find.text('Hi!'), findsOneWidget);
+      expect(tester.getTopLeft(find.text('Hi!')).dy, lessThan(tester.getTopLeft(find.text('Question 1')).dy));
     });
   });
 

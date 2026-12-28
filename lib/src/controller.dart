@@ -74,6 +74,15 @@ class RekhuChatController extends ChangeNotifier {
   /// The user has a list of earlier conversations (signed in); false for the public chat.
   bool history = false;
 
+  /// How many messages of the open conversation come before the first one shown; 0 at its beginning.
+  int earlier = 0;
+
+  /// How many of [items], from the first, were read after the conversation opened and put above the rest.
+  int above = 0;
+
+  /// The part before the first message shown is being fetched.
+  bool loadingEarlier = false;
+
   /// The earlier conversations loaded so far, newest first.
   final List<RekhuConversation> conversations = [];
 
@@ -100,10 +109,32 @@ class RekhuChatController extends ChangeNotifier {
   /// The earlier messages of this conversation, or for a fresh chat the greeting and quick questions.
   Future<void> load() => _show(client.history);
 
+  /// Reads the part of the conversation before the first message shown and puts it above; nothing at the beginning.
+  Future<void> loadEarlier() async {
+    final id = current;
+    if (loadingEarlier || earlier == 0 || id == null) return;
+    loadingEarlier = true;
+    try {
+      final h = await client.history(before: earlier);
+      // another conversation was opened meanwhile: this part is not for it
+      if (id != current) return;
+      items.insertAll(0, h.messages.map((m) => m.fromUser ? RekhuUserItem(m.text) : RekhuBotItem(m.text)));
+      above += h.messages.length;
+      earlier = h.messages.isEmpty ? 0 : h.earlier;
+    } catch (_) {
+      // it stays as it is; scrolling up again asks again
+    } finally {
+      loadingEarlier = false;
+      notifyListeners();
+    }
+  }
+
   /// Opens an earlier conversation from the list.
   Future<void> open(String id) async {
     if (sending) return;
     items.clear();
+    earlier = 0;
+    above = 0;
     quick = const [];
     loaded = false;
     notifyListeners();
@@ -115,6 +146,8 @@ class RekhuChatController extends ChangeNotifier {
     if (sending) return;
     await client.newChat();
     items.clear();
+    earlier = 0;
+    above = 0;
     loaded = false;
     notifyListeners();
     await load();
@@ -127,6 +160,8 @@ class RekhuChatController extends ChangeNotifier {
       items
         ..clear()
         ..addAll(h.messages.map((m) => m.fromUser ? RekhuUserItem(m.text) : RekhuBotItem(m.text)));
+      earlier = h.earlier;
+      above = 0;
       greeting ??= h.greeting;
       quick = h.messages.isEmpty ? (_quickOwn ?? h.quick) : const [];
       history = h.history;
@@ -203,6 +238,8 @@ class RekhuChatController extends ChangeNotifier {
     notifyListeners();
     if (wasOpen) {
       items.clear();
+      earlier = 0;
+      above = 0;
       loaded = false;
       notifyListeners();
       await load();
